@@ -1,0 +1,79 @@
+{
+  description = "Copyous GNOME Shell Extension";
+
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    flake-utils.url = "github:numtide/flake-utils";
+  };
+
+  outputs = { self, nixpkgs, flake-utils }:
+    flake-utils.lib.eachDefaultSystem (system:
+      let
+        pkgs = nixpkgs.legacyPackages.${system};
+        
+        # Extension Metadata
+        uuid = "copyous@boerdereinar.dev";
+        version = "1.1.2"; # check https://github.com/boerdereinar/copyous/releases for latest
+        
+        # Runtime dependencies required by the extension
+        runtimeDeps = with pkgs; [
+          libgda6  # Required for database storage
+          gsound   # Required for sound effects
+        ];
+
+      in
+      {
+        packages.default = pkgs.stdenv.mkDerivation {
+          pname = "gnome-shell-extension-copyous";
+          inherit version;
+
+          src = pkgs.fetchurl {
+            url = "https://github.com/boerdereinar/copyous/releases/download/v${version}/${uuid}.zip";
+            # 1. Run 'nix build' once to see the actual hash error.
+            # 2. Replace the zeros below with the hash provided in the error message.
+            sha256 = "sha256-hcnH7x0qCudkdudSXuY24B0YVqWHtS19WKr5cLVvP2U="; 
+          };
+
+          nativeBuildInputs = [ pkgs.unzip ];
+
+          dontBuild = true;
+
+          installPhase = ''
+            runHook preInstall
+            mkdir -p $out/share/gnome-shell/extensions/${uuid}
+            # Unzip extracts to the current directory
+            cp -r * $out/share/gnome-shell/extensions/${uuid}
+            runHook postInstall
+          '';
+
+          meta = with pkgs.lib; {
+            description = "Modern Clipboard Manager for GNOME";
+            homepage = "https://github.com/boerdereinar/copyous";
+            license = licenses.gpl3Only;
+            platforms = platforms.linux;
+            maintainers = with maintainers; [ ];
+          };
+        };
+
+        # Development environment for building from source
+        devShells.default = pkgs.mkShell {
+          buildInputs = with pkgs; [
+            nodejs_20
+            corepack # Contains pnpm
+            gnumake
+            typescript
+            sass
+            # System dependencies for GObject Introspection
+            libgda6
+            gsound
+            gobject-introspection
+          ];
+          
+          shellHook = ''
+            echo "Environment ready for Copyous development."
+            echo "Run 'pnpm install' to setup dependencies."
+          '';
+        };
+      }
+    );
+}
