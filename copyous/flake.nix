@@ -40,7 +40,10 @@
 
           installPhase = ''
             # --- FIX: Compile the missing schemas ---
-            ${pkgs.glib}/bin/glib-compile-schemas schemas
+            # Ensure glib-compile-schemas is on the PATH for the builder
+            export PATH=$PATH:${pkgs.glib}/bin
+            
+            glib-compile-schemas schemas
             # --------------------------------------
             
             runHook preInstall
@@ -48,7 +51,7 @@
             cp -r * $out/share/gnome-shell/extensions/${uuid}
             runHook postInstall
           '';
-
+          
           meta = with pkgs.lib; {
             description = "Modern Clipboard Manager for GNOME";
             homepage = "https://github.com/boerdereinar/copyous";
