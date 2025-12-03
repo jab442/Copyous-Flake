@@ -23,25 +23,28 @@
 
       in
       {
-        packages.default = pkgs.stdenv.mkDerivation {
+       packages.default = pkgs.stdenv.mkDerivation {
           pname = "gnome-shell-extension-copyous";
           inherit version;
 
           src = pkgs.fetchurl {
             url = "https://github.com/boerdereinar/copyous/releases/download/v${version}/${uuid}.zip";
-            # 1. Run 'nix build' once to see the actual hash error.
-            # 2. Replace the zeros below with the hash provided in the error message.
             sha256 = "sha256-hcnH7x0qCudkdudSXuY24B0YVqWHtS19WKr5cLVvP2U="; 
           };
 
-          nativeBuildInputs = [ pkgs.unzip ];
+          # ADDED pkgs.glib here
+          nativeBuildInputs = [ pkgs.unzip pkgs.glib ];
 
+          sourceRoot = ".";
           dontBuild = true;
 
           installPhase = ''
+            # --- FIX: Compile the missing schemas ---
+            ${pkgs.glib}/bin/glib-compile-schemas schemas
+            # --------------------------------------
+            
             runHook preInstall
             mkdir -p $out/share/gnome-shell/extensions/${uuid}
-            # Unzip extracts to the current directory
             cp -r * $out/share/gnome-shell/extensions/${uuid}
             runHook postInstall
           '';
